@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recruiter Dashboard — ResumeRank AI</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --accent: #06b6d4;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    a { color: inherit; text-decoration: none; }
+    .container { max-width: 1320px; margin: 0 auto; padding: 0 20px; }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(11, 17, 32, 0.9); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; min-height: 66px; flex-wrap: wrap; padding: 10px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.08rem; }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: grid; place-items: center; font-weight: 800; font-size: 0.9rem;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .status-pill.fallback {
+      background: rgba(245, 158, 11, 0.14); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35);
+    }
+    .user-chip { font-size: 0.86rem; color: #cbd5e1; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 15px; border-radius: 9px; font-weight: 600; font-size: 0.86rem;
+      border: 1px solid transparent; cursor: pointer; transition: all 0.18s;
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #4f46e5); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { border-color: rgba(148, 163, 184, 0.4); }
+    .btn-accent { background: rgba(6, 182, 212, 0.16); color: #67e8f9; border-color: rgba(6, 182, 212, 0.35); }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.3); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 7px; }
+
+    /* Main Layout */
+    .main { padding: 24px 0 80px; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px; margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px 20px;
+    }
+    .kpi-label { font-size: 0.82rem; color: var(--muted); }
+    .kpi-value { font-size: 1.75rem; font-weight: 800; margin-top: 4px; }
+    .kpi-sub { font-size: 0.78rem; color: var(--accent); margin-top: 2px; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px;
+      border-bottom: 1px solid var(--border); padding-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 9px 16px; border-radius: 9px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); font-weight: 600; font-size: 0.9rem; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(99, 102, 241, 0.16); color: #c7d2fe; border-color: rgba(99, 102, 241, 0.35);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Grid & Cards */
+    .workspace-grid {
+      display: grid; grid-template-columns: 360px 1fr; gap: 22px; align-items: start;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 20px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.8rem; color: #cbd5e1; margin-bottom: 5px; font-weight: 600; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px 12px; border-radius: 9px;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); font-size: 0.88rem; outline: none; font-family: inherit;
+    }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--primary); }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px; margin-bottom: 16px; background: rgba(15, 23, 42, 0.7);
+      padding: 14px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .filter-bar input, .filter-bar select {
+      width: 100%; padding: 8px 10px; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 0.84rem;
+    }
+
+    /* Candidate List */
+    .candidate-list { display: grid; gap: 14px; }
+    .cand-card {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; transition: border-color 0.2s;
+    }
+    .cand-card:hover { border-color: rgba(99, 102, 241, 0.45); }
+    .cand-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .cand-name { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .rank-num {
+      font-size: 0.75rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;
+      background: rgba(99, 102, 241, 0.2); color: #a5b4fc;
+    }
+    .cand-meta { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+
+    .score-badge {
+      padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 0.95rem; text-align: right;
+    }
+    .score-high { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .score-mid { background: rgba(6, 182, 212, 0.16); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .score-low { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    .cand-summary { font-size: 0.86rem; color: #cbd5e1; margin: 10px 0; }
+    .skills-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .skill-chip {
+      font-size: 0.74rem; padding: 3px 9px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.14); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.28);
+    }
+    .skill-chip.missing {
+      background: rgba(239, 68, 68, 0.1); color: #fca5a5; border-color: rgba(239, 68, 68, 0.25);
+    }
+    .cand-actions {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .status-select {
+      padding: 6px 10px; border-radius: 7px; background: var(--bg);
+      border: 1px solid var(--border); color: var(--text); font-size: 0.8rem;
+    }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .table-wrap { overflow-x: auto; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 24px; z-index: 60;
+      padding: 12px 18px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+      background: #1e293b; border: 1px solid var(--primary); color: #fff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: none; max-width: 420px;
+    }
+
+    /* Floating AI Chatbot */
+    .chat-fab {
+      position: fixed; bottom: 24px; right: 24px; z-index: 55;
+      padding: 12px 18px; border-radius: 999px; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff; font-weight: 700; font-size: 0.9rem;
+      box-shadow: 0 10px 28px rgba(99, 102, 241, 0.45);
+    }
+    .chat-drawer {
+      position: fixed; bottom: 80px; right: 24px; z-index: 55;
+      width: 370px; max-width: calc(100vw - 32px); height: 490px;
+      background: var(--surface); border: 1px solid rgba(99, 102, 241, 0.4);
+      border-radius: 16px; display: none; flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); overflow: hidden;
+    }
+    .chat-drawer.open { display: flex; }
+    .chat-head {
+      padding: 14px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .chat-messages {
+      flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg {
+      padding: 10px 12px; border-radius: 11px; font-size: 0.85rem; max-width: 88%; white-space: pre-line;
+    }
+    .msg.bot { background: var(--surface-2); align-self: flex-start; color: #e2e8f0; }
+    .msg.user { background: var(--primary); align-self: flex-end; color: #fff; }
+    .chat-chips {
+      display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; border-top: 1px solid var(--border);
+    }
+    .chip-btn {
+      white-space: nowrap; font-size: 0.74rem; padding: 4px 9px; border-radius: 999px;
+      background: var(--bg); color: #cbd5e1; border: 1px solid var(--border); cursor: pointer;
+    }
+    .chat-input-row {
+      display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--bg);
+    }
+    .chat-input-row input {
+      flex: 1; background: transparent; border: none; color: #fff; outline: none; font-size: 0.88rem;
+    }
+
+    @media (max-width: 980px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="/" class="brand">
+        <div class="brand-badge">RR</div>
+        <span>ResumeRank AI</span>
+      </a>
+      <div class="topbar-right">
+        <span id="storage-badge" class="status-pill">Checking AWS...</span>
+        <span class="user-chip">{{ user.name if user else 'Recruiter' }}</span>
+        <button class="btn btn-secondary btn-sm" onclick="seedSampleData()">Load Sample Resumes</button>
+        <button class="btn btn-danger btn-sm" onclick="logout()">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main">
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Screened Candidates</div>
+        <div class="kpi-value" id="kpi-total">0</div>
+        <div class="kpi-sub">Stored in DynamoDB</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Average AI Match Score</div>
+        <div class="kpi-value" id="kpi-avg">0%</div>
+        <div class="kpi-sub">Weighted NLP Evaluation</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Top Matches (&ge; 80%)</div>
+        <div class="kpi-value" id="kpi-top">0</div>
+        <div class="kpi-sub">High-Confidence Fits</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Shortlisted Candidates</div>
+        <div class="kpi-value" id="kpi-shortlisted">0</div>
+        <div class="kpi-sub">Ready for Interview</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('candidates', this)">Candidates &amp; Upload</button>
+      <button class="tab-btn" onclick="switchTab('jobs', this)">Target Job Roles</button>
+      <button class="tab-btn" onclick="switchTab('history', this)">Upload History &amp; Amazon SNS</button>
+      <button class="tab-btn" onclick="switchTab('aws', this)">AWS IAM / DynamoDB / EC2 Status</button>
+    </div>
+
+    <!-- TAB 1: Candidates & Screening -->
+    <section id="tab-candidates" class="tab-panel active">
+      <div class="workspace-grid">
+        <!-- Upload Card -->
+        <div class="card">
+          <div class="card-title">
+            <span>Screen &amp; Rank Resume</span>
+          </div>
+          <form id="upload-form" onsubmit="handleUpload(event)">
+            <div class="field">
+              <label for="upload-job-id">Target Job Role</label>
+              <select id="upload-job-id" required></select>
+            </div>
+            <div class="field">
+              <label for="resume-file">Upload Resume File (.pdf, .docx, .txt)</label>
+              <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md" />
+            </div>
+            <div class="field">
+              <label for="resume-text">Or Paste Resume Text</label>
+              <textarea id="resume-text" rows="7" placeholder="Paste candidate name, email, skills (Python, AWS, DynamoDB, Flask...), experience years, and education..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;" id="upload-btn">
+              Parse, Score &amp; Save to DynamoDB
+            </button>
+          </form>
+        </div>
+
+        <!-- Candidate Leaderboard & Filters -->
+        <div class="card">
+          <div class="card-title">
+            <span>Ranked Candidate Leaderboard</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadCandidates()">Refresh</button>
+          </div>
+
+          <div class="filter-bar">
+            <input id="f-search" type="text" placeholder="Search name, skill, role..." oninput="loadCandidates()" />
+            <select id="f-job" onchange="loadCandidates()">
+              <option value="">All Job Roles</option>
+            </select>
+            <input id="f-skill" type="text" placeholder="Filter skill (e.g. Python)" oninput="loadCandidates()" />
+            <select id="f-status" onchange="loadCandidates()">
+              <option value="">All Statuses</option>
+              <option value="New">New</option>
+              <option value="Shortlisted">Shortlisted</option>
+              <option value="Interview">Interview</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+            <select id="f-min-score" onchange="loadCandidates()">
+              <option value="0">Min Score: Any</option>
+              <option value="80">80%+ (Top Match)</option>
+              <option value="65">65%+ (Strong Fit)</option>
+              <option value="45">45%+ (Review)</option>
+            </select>
+          </div>
+
+          <div id="candidate-list" class="candidate-list">
+            <p style="color:var(--muted);">Loading candidates...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Target Job Roles -->
+    <section id="tab-jobs" class="tab-panel">
+      <div class="workspace-grid">
+        <div class="card">
+          <div class="card-title">Create New Job Role</div>
+          <form onsubmit="handleCreateJob(event)">
+            <div class="field">
+              <label for="job-title">Job Title</label>
+              <input id="job-title" type="text" placeholder="e.g. Cloud DevOps Engineer" required />
+            </div>
+            <div class="field">
+              <label for="job-dept">Department</label>
+              <input id="job-dept" type="text" value="Engineering" required />
+            </div>
+            <div class="field">
+              <label for="job-exp">Minimum Years of Experience</label>
+              <input id="job-exp" type="number" min="0" step="0.5" value="2" required />
+            </div>
+            <div class="field">
+              <label for="job-req">Required Skills (comma-separated)</label>
+              <input id="job-req" type="text" placeholder="Python, AWS, DynamoDB, IAM, Flask" required />
+            </div>
+            <div class="field">
+              <label for="job-pref">Preferred Skills (comma-separated)</label>
+              <input id="job-pref" type="text" placeholder="SNS, EC2, Docker, CI/CD" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Save Job to DynamoDB</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Active Screening Roles (ResumeRank_Jobs)</div>
+          <div id="jobs-list" class="candidate-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Upload History & Amazon SNS -->
+    <section id="tab-history" class="tab-panel">
+      <div class="workspace-grid">
+        <div class="card">
+          <div class="card-title">Amazon SNS Recruiter Notifications</div>
+          <p style="font-size:0.85rem; color:var(--muted); margin-bottom:14px;">
+            Subscribe a recruiter email to your Amazon SNS topic or send an instant hiring alert.
+          </p>
+          <form onsubmit="handleSnsSubscribe(event)" style="margin-bottom:20px;">
+            <div class="field">
+              <label for="sns-email">Subscribe Recruiter Email</label>
+              <input id="sns-email" type="email" placeholder="hiring-team@company.com" required />
+            </div>
+            <button type="submit" class="btn btn-accent" style="width:100%;">Subscribe via Boto3 SNS</button>
+          </form>
+
+          <form onsubmit="handleSnsNotify(event)">
+            <div class="field">
+              <label for="sns-subject">Alert Subject</label>
+              <input id="sns-subject" type="text" value="AI Resume Screening Update" required />
+            </div>
+            <div class="field">
+              <label for="sns-message">Alert Message</label>
+              <textarea id="sns-message" rows="3" placeholder="Write a message to broadcast to subscribed recruiters..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Publish SNS Alert</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Upload Audit History (ResumeRank_UploadHistory)</span>
+            <button class="btn btn-secondary btn-sm" onclick="loadHistory()">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Candidate</th>
+                  <th>File</th>
+                  <th>Target Role</th>
+                  <th>Score</th>
+                  <th>SNS Sent</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AWS Infrastructure Status -->
+    <section id="tab-aws" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Live AWS Infrastructure Diagnostics (IAM, DynamoDB, SNS, EC2)</span>
+          <button class="btn btn-secondary btn-sm" onclick="loadAwsStatus()">Re-Check AWS</button>
+        </div>
+        <div id="aws-status-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+          <p style="color:var(--muted);">Loading AWS status...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Floating AI Recruiter Chatbot -->
+  <button class="chat-fab" onclick="toggleChat()">AI Assistant</button>
+  <aside id="chat-drawer" class="chat-drawer">
+    <div class="chat-head">
+      <strong>AI Recruiter Assistant</strong>
+      <button class="btn btn-secondary btn-sm" onclick="toggleChat()">Close</button>
+    </div>
+    <div id="chat-messages" class="chat-messages">
+      <div class="msg bot">Hi! Ask me to rank candidates, find specific skills, compare top matches, or explain the AWS setup.</div>
+    </div>
+    <div class="chat-chips">
+      <button class="chip-btn" onclick="askPreset('Who are the top 3 candidates?')">Top 3</button>
+      <button class="chip-btn" onclick="askPreset('Compare top two candidates')">Compare Top 2</button>
+      <button class="chip-btn" onclick="askPreset('Find candidates with Python and AWS')">Python + AWS</button>
+      <button class="chip-btn" onclick="askPreset('Explain the AWS architecture')">AWS Flow</button>
+    </div>
+    <form class="chat-input-row" onsubmit="sendChat(event)">
+      <input id="chat-input" type="text" placeholder="Ask about candidates..." autocomplete="off" />
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </form>
+  </aside>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + tabName).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (tabName === 'history') loadHistory();
+      if (tabName === 'aws') loadAwsStatus();
+    }
+
+    async function apiFetch(url, options = {}) {
+      const token = localStorage.getItem('jwt_token');
+      const headers = options.headers || {};
+      if (token && !headers['Authorization']) {
+        headers['Authorization'] = 'Bearer ' + token;
+      }
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        window.location.href = '/auth';
+        throw new Error('Unauthorized');
+      }
+      return res;
+    }
+
+    async function loadJobs() {
+      const res = await apiFetch('/api/jobs');
+      const data = await res.json();
+      const jobs = data.jobs || [];
+
+      const uploadSelect = document.getElementById('upload-job-id');
+      const filterSelect = document.getElementById('f-job');
+      const currentUploadVal = uploadSelect.value;
+      const currentFilterVal = filterSelect.value;
+
+      uploadSelect.innerHTML = jobs.map(j =>
+        `<option value="${escapeHtml(j.job_id)}">${escapeHtml(j.title)} (${escapeHtml(j.department)})</option>`
+      ).join('');
+      filterSelect.innerHTML = `<option value="">All Job Roles</option>` + jobs.map(j =>
+        `<option value="${escapeHtml(j.job_id)}">${escapeHtml(j.title)}</option>`
+      ).join('');
+
+      if (currentUploadVal) uploadSelect.value = currentUploadVal;
+      if (currentFilterVal) filterSelect.value = currentFilterVal;
+
+      const jobsList = document.getElementById('jobs-list');
+      jobsList.innerHTML = jobs.map(j => `
+        <div class="cand-card">
+          <div class="cand-top">
+            <div>
+              <div class="cand-name">${escapeHtml(j.title)}</div>
+              <div class="cand-meta">${escapeHtml(j.department)} &bull; Min ${escapeHtml(j.min_experience)} yrs exp &bull; ID: ${escapeHtml(j.job_id)}</div>
+            </div>
+          </div>
+          <p class="cand-summary">${escapeHtml(j.description)}</p>
+          <div class="skills-row">
+            ${(j.required_skills || []).map(s => `<span class="skill-chip">${escapeHtml(s)} (Req)</span>`).join('')}
+            ${(j.preferred_skills || []).map(s => `<span class="skill-chip" style="opacity:0.75;">${escapeHtml(s)}</span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadCandidates() {
+      const params = new URLSearchParams({
+        search: document.getElementById('f-search').value.trim(),
+        job_id: document.getElementById('f-job').value,
+        skill: document.getElementById('f-skill').value.trim(),
+        status: document.getElementById('f-status').value,
+        min_score: document.getElementById('f-min-score').value
+      });
+
+      const res = await apiFetch('/api/candidates?' + params.toString());
+      const data = await res.json();
+      const candidates = data.candidates || [];
+      const stats = data.stats || {};
+
+      document.getElementById('kpi-total').textContent = stats.total ?? 0;
+      document.getElementById('kpi-avg').textContent = (stats.avg_score ?? 0) + '%';
+      document.getElementById('kpi-top').textContent = stats.top_matches ?? 0;
+      document.getElementById('kpi-shortlisted').textContent = stats.shortlisted ?? 0;
+
+      const badge = document.getElementById('storage-badge');
+      if (data.storage_mode === 'aws_dynamodb') {
+        badge.textContent = 'AWS DynamoDB Live';
+        badge.className = 'status-pill';
+      } else {
+        badge.textContent = 'Local Demo Mode (JSON Fallback)';
+        badge.className = 'status-pill fallback';
+      }
+
+      const listEl = document.getElementById('candidate-list');
+      window._candidatesById = {};
+      if (!candidates.length) {
+        listEl.innerHTML = `<div class="cand-card"><p style="color:var(--muted);">No matching candidates found. Upload a resume or click <strong>Load Sample Resumes</strong> above.</p></div>`;
+        return;
+      }
+
+      listEl.innerHTML = candidates.map(c => {
+        window._candidatesById[c.candidate_id] = c;
+        const scoreClass = c.score >= 80 ? 'score-high' : (c.score >= 60 ? 'score-mid' : 'score-low');
+        return `
+          <div class="cand-card">
+            <div class="cand-top">
+              <div>
+                <div class="cand-name">
+                  <span class="rank-num">#${escapeHtml(c.rank_position)}</span>
+                  <a href="/candidate/${escapeHtml(c.candidate_id)}">${escapeHtml(c.candidate_name)}</a>
+                </div>
+                <div class="cand-meta">
+                  ${escapeHtml(c.job_title)} &bull; ${escapeHtml(c.experience_years)} yrs exp &bull; ${escapeHtml(c.education)} &bull; ${escapeHtml(c.candidate_email)}
+                </div>
+              </div>
+              <div class="score-badge ${scoreClass}">
+                ${escapeHtml(c.score)}% <div style="font-size:0.7rem; font-weight:600;">${escapeHtml(c.rank_tier)}</div>
+              </div>
+            </div>
+            <p class="cand-summary">${escapeHtml(c.ai_summary)}</p>
+            <div class="skills-row">
+              ${(c.matched_skills || []).slice(0, 7).map(s => `<span class="skill-chip">${escapeHtml(s)}</span>`).join('')}
+              ${(c.missing_skills || []).slice(0, 3).map(s => `<span class="skill-chip missing">Missing: ${escapeHtml(s)}</span>`).join('')}
+            </div>
+            <div class="cand-actions">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <select class="status-select" onchange="updateStatus('${escapeHtml(c.candidate_id)}', this.value)">
+                  ${['New', 'Shortlisted', 'Interview', 'Rejected'].map(st =>
+                    `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`
+                  ).join('')}
+                </select>
+                <a class="btn btn-secondary btn-sm" href="/candidate/${escapeHtml(c.candidate_id)}">View Breakdown</a>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-accent btn-sm" onclick="sendQuickSns('${escapeHtml(c.candidate_id)}')">SNS Alert</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCandidate('${escapeHtml(c.candidate_id)}')">Remove</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function handleUpload(e) {
+      e.preventDefault();
+      const btn = document.getElementById('upload-btn');
+      btn.disabled = true;
+      btn.textContent = 'Analyzing Resume...';
+
+      try {
+        const formData = new FormData();
+        formData.append('job_id', document.getElementById('upload-job-id').value);
+        const fileInput = document.getElementById('resume-file');
+        if (fileInput.files.length > 0) {
+          formData.append('resume_file', fileInput.files[0]);
+        }
+        formData.append('resume_text', document.getElementById('resume-text').value);
+
+        const res = await apiFetch('/api/resumes/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'Upload failed.');
+        } else {
+          showToast(`Scored ${data.candidate.candidate_name}: ${data.candidate.score}% (${data.candidate.rank_tier})`);
+          document.getElementById('upload-form').reset();
+          await loadCandidates();
+        }
+      } catch (err) {
+        showToast('Error uploading resume.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Parse, Score & Save to DynamoDB';
+      }
+    }
+
+    async function seedSampleData() {
+      const res = await apiFetch('/api/resumes/seed-demo', { method: 'POST' });
+      const data = await res.json();
+      showToast(data.message || 'Sample data loaded.');
+      await loadJobs();
+      await loadCandidates();
+    }
+
+    async function updateStatus(candidateId, status) {
+      const res = await apiFetch(`/api/candidates/${candidateId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status, notify_sns: status === 'Shortlisted' })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const snsNote = data.sns && data.sns.sent ? ' (SNS alert sent!)' : '';
+        showToast(`Status updated to ${status}${snsNote}`);
+        loadCandidates();
+      }
+    }
+
+    async function deleteCandidate(candidateId) {
+      const res = await apiFetch(`/api/candidates/${candidateId}`, { method: 'DELETE' });
+      if (res.ok) {
+        showToast('Candidate removed.');
+        loadCandidates();
+      }
+    }
+
+    async function handleCreateJob(e) {
+      e.preventDefault();
+      const payload = {
+        title: document.getElementById('job-title').value,
+        department: document.getElementById('job-dept').value,
+        min_experience: document.getElementById('job-exp').value,
+        required_skills: document.getElementById('job-req').value,
+        preferred_skills: document.getElementById('job-pref').value
+      };
+      const res = await apiFetch('/api/jobs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast('Job role saved to DynamoDB.');
+        e.target.reset();
+        loadJobs();
+      } else {
+        showToast(data.error || 'Could not create job.');
+      }
+    }
+
+    async function loadHistory() {
+      const res = await apiFetch('/api/history');
+      const data = await res.json();
+      const tbody = document.getElementById('history-tbody');
+      const rows = data.history || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);">No upload history recorded yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(h => `
+        <tr>
+          <td><a href="/candidate/${escapeHtml(h.candidate_id)}" style="color:#a5b4fc; font-weight:600;">${escapeHtml(h.candidate_name)}</a></td>
+          <td>${escapeHtml(h.filename)}</td>
+          <td>${escapeHtml(h.job_title)}</td>
+          <td><strong>${escapeHtml(h.score)}%</strong></td>
+          <td>${h.sns_notified ? 'Sent' : 'No'}</td>
+          <td style="color:var(--muted);">${escapeHtml((h.timestamp || '').slice(0, 19).replace('T', ' '))}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function sendQuickSns(candidateId) {
+      const c = (window._candidatesById || {})[candidateId];
+      if (!c) return;
+      const res = await apiFetch('/api/sns/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: `Shortlist Recommendation: ${c.candidate_name} (${c.score}%)`,
+          message: `Recruiter flagged ${c.candidate_name} (${c.score}% match) for ${c.job_title}. Review their profile on the ResumeRank AI dashboard.`
+        })
+      });
+      const data = await res.json();
+      showToast(data.detail || 'SNS request processed.');
+    }
+
+    async function handleSnsSubscribe(e) {
+      e.preventDefault();
+      const email = document.getElementById('sns-email').value.trim();
+      const res = await apiFetch('/api/sns/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      showToast(data.detail || 'Subscription processed.');
+    }
+
+    async function handleSnsNotify(e) {
+      e.preventDefault();
+      const res = await apiFetch('/api/sns/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: document.getElementById('sns-subject').value,
+          message: document.getElementById('sns-message').value
+        })
+      });
+      const data = await res.json();
+      showToast(data.detail || 'Notification processed.');
+    }
+
+    async function loadAwsStatus() {
+      const res = await apiFetch('/api/aws/status');
+      const d = await res.json();
+      const tablesHtml = Object.entries(d.dynamodb_tables || {}).map(([name, status]) =>
+        `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid var(--border); font-size:0.84rem;">
+          <span>${escapeHtml(name)}</span><strong>${escapeHtml(status)}</strong>
+        </div>`
+      ).join('');
+
+      document.getElementById('aws-status-grid').innerHTML = `
+        <div class="cand-card">
+          <h4>AWS IAM Identity (STS)</h4>
+          <p class="cand-meta" style="margin-top:8px;">Connected: <strong>${d.iam?.connected ? 'Yes' : 'No'}</strong></p>
+          <p class="cand-meta">Account: ${escapeHtml(d.iam?.account || 'N/A')}</p>
+          <p class="cand-meta">ARN: ${escapeHtml(d.iam?.arn || d.iam?.note || 'Not configured')}</p>
+        </div>
+        <div class="cand-card">
+          <h4>Amazon DynamoDB Tables (${escapeHtml(d.region)})</h4>
+          <div style="margin-top:8px;">${tablesHtml}</div>
+        </div>
+        <div class="cand-card">
+          <h4>Amazon SNS &amp; EC2 Host</h4>
+          <p class="cand-meta" style="margin-top:8px;">SNS Configured: <strong>${d.sns?.configured ? 'Yes' : 'No'}</strong></p>
+          <p class="cand-meta">Topic ARN: ${escapeHtml(d.sns?.topic_arn || 'Set SNS_TOPIC_ARN in .env')}</p>
+          <p class="cand-meta">EC2 Hostname: ${escapeHtml(d.ec2_host?.hostname)}</p>
+        </div>
+      `;
+    }
+
+    function toggleChat() {
+      document.getElementById('chat-drawer').classList.toggle('open');
+    }
+
+    function appendChatMsg(text, role) {
+      const box = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askPreset(q) {
+      document.getElementById('chat-input').value = q;
+      await sendChat(new Event('submit'));
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      appendChatMsg(msg, 'user');
+
+      try {
+        const res = await apiFetch('/api/chatbot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: msg })
+        });
+        const data = await res.json();
+        appendChatMsg(data.reply || 'No response.', 'bot');
+      } catch (err) {
+        appendChatMsg('Error contacting AI assistant.', 'bot');
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      localStorage.removeItem('jwt_token');
+      window.location.href = '/auth';
+    }
+
+    // Initialize Dashboard
+    (async function init() {
+      await loadJobs();
+      await loadCandidates();
+    })();
+  </script>
+</body>
+</html>
